@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=ORaptor
+GenericName=Disk Image Forensics
+Comment=Read-only disk image forensics — identify, parse MBR/GPT, carve signatures, hash, strings/IOC, entropy map, JSON/TXT/CSV/HTML reports
+Exec=x-terminal-emulator -e bash -c "ORaptor; echo; read -n1 -r -p 'Press any key to close...'"
+Icon=/usr/share/icons/Owl.png
+Terminal=false
+Categories=Security;System;Utility;
+Keywords=ORaptor;owlsec;forensics;disk;image;carving;mbr;gpt;entropy;dfir;
+StartupNotify=true

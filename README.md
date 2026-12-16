@@ -19,8 +19,7 @@ Identify · Partition · Carve · Hash · Strings · Entropy · Report</p>
 
 ---
 
-> ⚠️ **AUTHORISED FORENSIC USE ONLY — chain of custody preserved.** ORaptor only
-> reads images, never modifies them. Analyse images you are authorised to examine.
+> ⚠️ **AUTHORISED USE ONLY** — ORaptor only reads images, never modifies them. Analyse images you are authorised to examine. Unauthorised use is illegal.
 
 ## 📌 Overview
 
@@ -56,6 +55,12 @@ evidence.
 - **Block-entropy map** — encrypted/compressed region hints
 - **Full pipeline** → JSON / TXT / CSV / HTML reports
 - Read-only, chain-of-custody preserving; interactive menu and CLI
+
+## ⚙️ Requirements
+
+- **Linux**
+- Prebuilt binary: nothing else needed
+- From source: Python 3.8+, standard library only
 
 ## 📥 Install
 

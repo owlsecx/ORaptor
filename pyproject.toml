@@ -8,7 +8,7 @@ version = "1.0"
 description = "Disk Image Forensics — read-only analysis of RAW / E01-header / VMDK / VDI / QCOW2 / VHD / VHDX images: type identification, MBR & GPT parsing with gap detection, signature carving, chunked and region hashing, strings & IOC extraction, block-entropy mapping and JSON/TXT/CSV/HTML reports"
 readme = "README.md"
 requires-python = ">=3.8"
-license = { text = "GPL-3.0" }
+license = { text = "GPL-3.0-only" }
 authors = [{ name = "khaled.s.haddad" }]
 keywords = ["forensics", "disk-image", "carving", "mbr", "gpt", "entropy", "ioc", "dfir", "owlsec"]
 classifiers = [

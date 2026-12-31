@@ -1,22 +1,21 @@
 from __future__ import annotations
 
-import signal
+from .interrupt import single_interrupt
 import sys
 
 from .colours import C, color, err
-from .cli import main as _main
+from .cli import cli_main
 
 
-def main():
-    signal.signal(signal.SIGINT, lambda s, f: (print(color("\n  [!] Interrupted — owlsec.org\n", C.YELLOW)), sys.exit(0)))
+def main() -> None:
+    single_interrupt()
     try:
-        _main()
+        cli_main()
     except SystemExit:
         raise
+    except KeyboardInterrupt:
+        print(color("\n  [!] Interrupted — owlsec.org\n", C.YELLOW))
+        sys.exit(130)
     except Exception as e:
         err(f"Fatal: {e}")
         sys.exit(1)
-
-
-if __name__ == "__main__":
-    main()

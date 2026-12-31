@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-from collections import defaultdict
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Dict, List, Optional
 
 from .carving import carve_signatures, extract_carved
 from .colours import C, color, err, nfo, now_str, ok, warn
@@ -22,6 +21,28 @@ from . import session as sess
 # Interactive modules
 # ═══════════════════════════════════════════════════════════════
 
+
+def container_note(itype: str) -> None:
+    if not itype.startswith(("RAW", "VHD (fixed")):
+        warn("This is a container: hashes, carving and offsets refer to the container file, "
+             "not to the disk inside it. Convert it to RAW for a full analysis.")
+
+def show_carved(hits: List[Dict[str, Any]], image_size: int, scanned: int) -> None:
+    whole = sum(h["state"] == "complete" for h in hits)
+    ok(f"{len(hits)} file(s) found, {whole} complete")
+    if scanned < image_size:
+        warn(f"Only the first {human_size(scanned)} of {human_size(image_size)} were searched")
+    for h in hits[:60]:
+        print(f"    {h['type']:<7} {h['offset_hex']:<12} {human_size(h['length']):>10}  {h['state']}")
+    if len(hits) > 60:
+        nfo(f"… and {len(hits) - 60} more, all in the report")
+
+def save_carved(img: Path, hits: List[Dict[str, Any]], limit: int) -> None:
+    sess.OUTPUT_DIR = safe_out_dir(str(sess.OUTPUT_DIR))
+    saved = extract_carved(img, hits, sess.OUTPUT_DIR, limit=limit)
+    ok(f"Extracted {len(saved)} file(s) → {sess.OUTPUT_DIR / 'carved'}")
+    if len(hits) > limit:
+        warn(f"Limit of {limit} files per run: {len(hits) - limit} not extracted")
 
 def ensure_image() -> Optional[Path]:
     if sess.IMAGE_PATH and sess.IMAGE_PATH.is_file():
@@ -49,6 +70,7 @@ def module_identify() -> None:
     nfo(f"Type : {itype}")
     # sector count estimate
     nfo(f"Sectors (512B): {info['size'] // 512}")
+    container_note(itype)
     LAST_REPORT.setdefault("image", info)
 
 def module_partitions() -> None:
@@ -110,17 +132,12 @@ def module_carve() -> None:
     nfo(f"Scanning first {mb} MiB for signatures…")
     hits = carve_signatures(img, max_scan=mb * 1024 * 1024)
     print()
-    ok(f"Found {len(hits)} signature hit(s)")
-    by = defaultdict(int)
-    for h in hits:
-        by[h["type"]] += 1
-    for t, n in sorted(by.items()):
-        print(f"    {t:<10} {n}")
-    extract = input(color("\n  [»] Extract carved files with known length? [y/N]: ", C.YELLOW)).strip().lower()
+    show_carved(hits, img.stat().st_size, mb * 1024 * 1024)
+    if not hits:
+        return
+    extract = input(color("\n  [»] Extract them? [y/N]: ", C.YELLOW)).strip().lower()
     if extract in ("y", "yes"):
-        sess.OUTPUT_DIR = safe_out_dir(str(sess.OUTPUT_DIR))
-        saved = extract_carved(img, hits, sess.OUTPUT_DIR)
-        ok(f"Extracted {len(saved)} file(s) → {sess.OUTPUT_DIR / 'carved'}")
+        save_carved(img, hits, 500)
     LAST_REPORT["carved"] = hits
 
 def module_strings() -> None:
@@ -158,6 +175,8 @@ def module_entropy() -> None:
     high = [b for b in emap if b["entropy"] > 7.5]
     low = [b for b in emap if b["entropy"] < 2.0]
     ok(f"Blocks analysed: {len(emap)}")
+    if len(emap) * 65536 < img.stat().st_size:
+        warn(f"Only the first {human_size(len(emap) * 65536)} of {human_size(img.stat().st_size)} were measured")
     nfo(f"High-entropy blocks (>7.5): {len(high)}")
     nfo(f"Low-entropy blocks (<2.0):  {len(low)}")
     for b in high[:15]:
@@ -189,12 +208,13 @@ def module_full_pipeline() -> None:
     itype, info = detect_image_type(img)
     parts = parse_gpt(img) or parse_mbr(img)
     gaps = find_partition_gaps(parts, info["size"])
-    nfo("Carving (64 MiB)…")
+    container_note(itype)
+    nfo("Carving (first 64 MiB)…")
     carved = carve_signatures(img, max_scan=64 * 1024 * 1024)
-    extract_carved(img, carved, sess.OUTPUT_DIR, limit=30)
-    nfo("Hashing first 16 MiB sample…")
-    hashes = hash_file(img, limit=16 * 1024 * 1024)
-    hashes["note"] = "sample=16MiB"
+    show_carved(carved, info["size"], 64 * 1024 * 1024)
+    save_carved(img, carved, 500)
+    nfo("Hashing the full image…")
+    hashes = hash_file(img)
     strings = extract_strings(img, 0, 2 * 1024 * 1024)
     iocs = ioc_scan_strings(strings)
     emap = entropy_map(img, max_blocks=128)
@@ -206,6 +226,7 @@ def module_full_pipeline() -> None:
         "partitions": parts,
         "gaps": gaps,
         "carved": carved,
+        "searched_bytes": min(info["size"], 64 * 1024 * 1024),
         "hashes": hashes,
         "iocs": {k: v[:50] for k, v in iocs.items()},
         "entropy_summary": {

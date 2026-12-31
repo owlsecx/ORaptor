@@ -5,14 +5,14 @@ import argparse
 import sys
 
 from .banner import banner, forensic_warning
-from .carving import carve_signatures, extract_carved
-from .colours import err, now_str, ok
+from .carving import carve_signatures
+from .colours import err, now_str, ok, warn
 from .constants import TOOL, VERSION
 from .entropy import entropy_map
 from .gaps import find_partition_gaps
 from .hashing import hash_file
 from .menu import main_menu
-from .modules import module_identify, module_partitions, row
+from .modules import module_identify, module_partitions, row, save_carved, show_carved
 from .partitions import parse_gpt, parse_mbr
 from .path_safety import safe_out_dir, safe_resolve_file
 from .readers import detect_image_type
@@ -56,19 +56,22 @@ def run_cli(args: argparse.Namespace) -> None:
     if args.partitions or args.full:
         module_partitions()
     if args.hash:
-        hashes = hash_file(sess.IMAGE_PATH, limit=None if args.full else 64 * 1024 * 1024)
+        hashes = hash_file(sess.IMAGE_PATH)
         for k, v in hashes.items():
             row(k, v)
         LAST_REPORT["hashes"] = hashes
     if args.carve or args.full:
-        hits = carve_signatures(sess.IMAGE_PATH, max_scan=max(1, args.scan_mb) * 1024 * 1024)
-        ok(f"{len(hits)} carve hit(s)")
-        extract_carved(sess.IMAGE_PATH, hits, sess.OUTPUT_DIR, limit=40)
+        searched = max(1, args.scan_mb) * 1024 * 1024
+        hits = carve_signatures(sess.IMAGE_PATH, max_scan=searched)
+        show_carved(hits, sess.IMAGE_PATH.stat().st_size, searched)
+        save_carved(sess.IMAGE_PATH, hits, 500)
         LAST_REPORT["carved"] = hits
     if args.strings:
         strings = extract_strings(sess.IMAGE_PATH)
         iocs = ioc_scan_strings(strings)
         ok(f"{len(strings)} strings, IOC kinds={list(iocs)}")
+        if sess.IMAGE_PATH.stat().st_size > 4 * 1024 * 1024:
+            warn("Strings come from the first 4 MiB; the menu can read any region")
         LAST_REPORT["iocs"] = iocs
     if args.entropy or args.full:
         emap = entropy_map(sess.IMAGE_PATH)
@@ -83,14 +86,15 @@ def run_cli(args: argparse.Namespace) -> None:
             "partitions": parts,
             "gaps": find_partition_gaps(parts, info["size"]),
             "carved": LAST_REPORT.get("carved", []),
-            "hashes": LAST_REPORT.get("hashes", hash_file(sess.IMAGE_PATH, limit=16 * 1024 * 1024)),
+            "searched_bytes": min(info["size"], max(1, args.scan_mb) * 1024 * 1024),
+            "hashes": LAST_REPORT.get("hashes") or hash_file(sess.IMAGE_PATH),
             "iocs": LAST_REPORT.get("iocs", {}),
         }
         paths = write_report(report, sess.OUTPUT_DIR)
         for k, v in paths.items():
             ok(f"{k}: {v}")
 
-def main() -> None:
+def cli_main() -> None:
     parser = build_parser()
     args = parser.parse_args()
     cli = any([args.image and (args.identify or args.partitions or args.hash or

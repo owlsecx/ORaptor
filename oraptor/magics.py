@@ -36,18 +36,18 @@ GPT_GUID_NAMES = {
     "7C3457EF-0000-11AA-AA11-00306543ECAC": "Apple APFS",
 }
 
-# Signature carving table: (name, magic, footer|None, max_size)
+# Signature carving table: (name, first bytes, format to follow, extension, max_size)
 CARVE_SIGS = [
-    ("JPEG", b"\xff\xd8\xff", b"\xff\xd9", 25 * 1024 * 1024),
-    ("PNG",  b"\x89PNG\r\n\x1a\n", b"IEND\xaeB`\x82", 50 * 1024 * 1024),
-    ("GIF",  b"GIF8", b"\x00;", 20 * 1024 * 1024),
-    ("PDF",  b"%PDF-", b"%%EOF", 80 * 1024 * 1024),
-    ("ZIP",  b"PK\x03\x04", None, 100 * 1024 * 1024),
-    ("GZIP", b"\x1f\x8b\x08", None, 50 * 1024 * 1024),
-    ("7Z",   b"7z\xbc\xaf\x27\x1c", None, 100 * 1024 * 1024),
-    ("RAR",  b"Rar!\x1a\x07", None, 100 * 1024 * 1024),
-    ("ELF",  b"\x7fELF", None, 40 * 1024 * 1024),
-    ("PE",   b"MZ", None, 40 * 1024 * 1024),
-    ("SQLite", b"SQLite format 3\x00", None, 50 * 1024 * 1024),
-    ("OLE",  b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1", None, 40 * 1024 * 1024),
+    ("JPEG", b"\xff\xd8\xff", "jpeg", ".jpg", 25 * 1024 * 1024),
+    ("PNG",  b"\x89PNG\r\n\x1a\n", "png", ".png", 50 * 1024 * 1024),
+    ("GIF",  b"GIF8", "gif", ".gif", 20 * 1024 * 1024),
+    ("PDF",  b"%PDF-", "pdf", ".pdf", 80 * 1024 * 1024),
+    ("ZIP",  b"PK\x03\x04", "zip", ".zip", 100 * 1024 * 1024),
+    ("GZIP", b"\x1f\x8b\x08", "gzip", ".gz", 50 * 1024 * 1024),
+    ("7Z",   b"7z\xbc\xaf\x27\x1c", "7z", ".7z", 100 * 1024 * 1024),
+    ("RAR",  b"Rar!\x1a\x07", "rar", ".rar", 100 * 1024 * 1024),
+    ("ELF",  b"\x7fELF", "elf", ".elf", 40 * 1024 * 1024),
+    ("PE",   b"MZ", "pe", ".exe", 40 * 1024 * 1024),
+    ("SQLite", b"SQLite format 3\x00", "sqlite", ".sqlite", 50 * 1024 * 1024),
+    ("OLE",  b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1", "ole", ".ole", 40 * 1024 * 1024),
 ]

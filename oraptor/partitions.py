@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from .readers import boot_file_system
 from pathlib import Path
 from typing import Any, Dict, List
 import struct
@@ -14,7 +15,7 @@ from .readers import read_at
 
 def parse_mbr(path: Path) -> List[Dict[str, Any]]:
     mbr = read_at(path, 0, 512)
-    if mbr[510:512] != b"\x55\xaa":
+    if mbr[510:512] != b"\x55\xaa" or boot_file_system(mbr):
         return []
     parts = []
     for i in range(4):

@@ -7,7 +7,7 @@ import sys
 # ═══════════════════════════════════════════════════════════════
 
 
-VERSION = "v1.0"
+VERSION = "v2.0.0"
 TOOL = "ORaptor"
 
 if sys.version_info < (3, 8):

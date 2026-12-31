@@ -7,6 +7,7 @@ import json
 
 from .colours import now_str, ts_compact
 from .constants import VERSION
+from .html_report import report_page
 from .path_safety import safe_join, safe_out_dir
 from .readers import human_size
 
@@ -37,9 +38,9 @@ def write_report(report: Dict[str, Any], out_dir: Path) -> Dict[str, str]:
             f"  [{p.get('index')}] {p.get('type_name')} "
             f"off={p.get('start_offset')} size={human_size(p.get('size_bytes', 0))}"
         )
-    lines.append(f"\nCarved hits: {len(report.get('carved', []))}")
-    for c in report.get("carved", [])[:40]:
-        lines.append(f"  {c.get('type')} @ {c.get('offset_hex')} len={c.get('length', '?')}")
+    lines.append(f"\nFiles found: {len(report.get('carved', []))}")
+    for c in report.get("carved", []):
+        lines.append(f"  {c.get('type')} @ {c.get('offset_hex')} len={c.get('length', '?')} {c.get('state', '')}")
     lines.append(f"\nGaps: {len(report.get('gaps', []))}")
     for g in report.get("gaps", []):
         lines.append(f"  {g.get('label')} {human_size(g.get('size', 0))} @ {g.get('start')}")
@@ -54,7 +55,7 @@ def write_report(report: Dict[str, Any], out_dir: Path) -> Dict[str, str]:
     if report.get("carved"):
         cpath = safe_join(out_dir, f"oraptor_carved_{stamp}.csv")
         with cpath.open("w", newline="", encoding="utf-8") as cf:
-            w = csv.DictWriter(cf, fieldnames=["type", "offset", "offset_hex", "length", "sha256", "saved_as"])
+            w = csv.DictWriter(cf, fieldnames=["type", "offset", "offset_hex", "length", "state", "sha256", "saved_as"])
             w.writeheader()
             for row in report["carved"]:
                 w.writerow({k: row.get(k, "") for k in w.fieldnames})
@@ -62,29 +63,6 @@ def write_report(report: Dict[str, Any], out_dir: Path) -> Dict[str, str]:
 
     # HTML
     hpath = safe_join(out_dir, f"oraptor_report_{stamp}.html")
-    rows = "".join(
-        f"<tr><td>{c.get('type')}</td><td>{c.get('offset_hex')}</td>"
-        f"<td>{c.get('length', '')}</td><td>{c.get('sha256', '')[:16]}…</td></tr>"
-        for c in report.get("carved", [])[:200]
-    )
-    html = f"""<!DOCTYPE html><html><head><meta charset="utf-8">
-<title>ORaptor Report</title>
-<style>
-body{{background:#0d1117;color:#e6edf3;font-family:Consolas,monospace;padding:24px}}
-h1{{color:#39c5cf}} table{{border-collapse:collapse;width:100%}}
-td,th{{border:1px solid #30363d;padding:6px 10px}} th{{color:#58a6ff}}
-.dim{{color:#8b949e}}
-</style></head><body>
-<h1>ORaptor {VERSION}</h1>
-<p class="dim">{now_str()} — owlsec.org</p>
-<p><b>Image:</b> {report.get('image', {}).get('path')}<br>
-<b>Type:</b> {report.get('image', {}).get('type')}<br>
-<b>Size:</b> {human_size(report.get('image', {}).get('size', 0))}</p>
-<h2>Carved signatures</h2>
-<table><tr><th>Type</th><th>Offset</th><th>Length</th><th>SHA256</th></tr>
-{rows or '<tr><td colspan=4>none</td></tr>'}
-</table>
-</body></html>"""
-    hpath.write_text(html, encoding="utf-8")
+    hpath.write_text(report_page(report), encoding="utf-8")
     paths["html"] = str(hpath)
     return paths
